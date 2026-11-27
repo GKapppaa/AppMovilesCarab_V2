@@ -1,7 +1,10 @@
-package cl.esfocar.api.sesion;
+package cl.esfocar.api.service;
 
-import cl.esfocar.api.Registro;
-import cl.esfocar.api.RegistroRepository;
+import cl.esfocar.api.model.Registro;
+import cl.esfocar.api.model.SesionActiva;
+import cl.esfocar.api.dto.SesionRequest;
+import cl.esfocar.api.dto.SesionResponse;
+import cl.esfocar.api.repository.RegistroRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.security.SecureRandom;

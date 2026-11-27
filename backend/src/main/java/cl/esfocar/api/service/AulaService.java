@@ -1,8 +1,11 @@
-package cl.esfocar.api.aula;
+package cl.esfocar.api.service;
 
-import cl.esfocar.api.Registro;
-import cl.esfocar.api.RegistroRepository;
-import cl.esfocar.api.sesion.SesionActiva;
+import cl.esfocar.api.model.Registro;
+import cl.esfocar.api.repository.RegistroRepository;
+import cl.esfocar.api.repository.RelacionAulaRepository;
+import cl.esfocar.api.model.SesionActiva;
+import cl.esfocar.api.model.RelacionAula;
+import cl.esfocar.api.dto.AlumnoVinculadoResponse;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
@@ -26,7 +29,7 @@ public class AulaService {
     }
 
     @Transactional
-    public AlumnoVinculado vincular(SesionActiva sesion, String codigoAlumno) {
+    public AlumnoVinculadoResponse vincular(SesionActiva sesion, String codigoAlumno) {
         requerirRol(sesion, "PROFESOR");
         String alumno = codigoAlumno.trim().toUpperCase();
         if (sesion.codigoPerfil().equals(alumno)) {
@@ -44,7 +47,7 @@ public class AulaService {
         return perfilBasico(alumno, "ESTUDIANTE");
     }
 
-    public List<AlumnoVinculado> listarAlumnos(SesionActiva sesion) {
+    public List<AlumnoVinculadoResponse> listarAlumnos(SesionActiva sesion) {
         requerirRol(sesion, "PROFESOR");
         return relaciones.findAllByProfesorOrderByCreadoEnDesc(sesion.codigoPerfil())
             .stream()
@@ -59,11 +62,11 @@ public class AulaService {
         }
     }
 
-    private AlumnoVinculado perfilBasico(String codigo, String rol) {
+    private AlumnoVinculadoResponse perfilBasico(String codigo, String rol) {
         Registro registro = validarPerfil(codigo, rol);
         try {
             JsonNode contenido = mapper.readTree(registro.getContenido());
-            return new AlumnoVinculado(codigo, contenido.path("nombre").asText("Estudiante"));
+            return new AlumnoVinculadoResponse(codigo, contenido.path("nombre").asText("Estudiante"));
         } catch (Exception error) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El perfil remoto no tiene un formato válido");
         }
@@ -90,6 +93,4 @@ public class AulaService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acción no disponible para este perfil");
         }
     }
-
-    public record AlumnoVinculado(String codigoPerfil, String nombre) {}
 }

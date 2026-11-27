@@ -1,4 +1,4 @@
-package cl.esfocar.api.aula;
+package cl.esfocar.api.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,16 +9,19 @@ import java.time.Instant;
 
 @Entity
 @Table(
-    name = "relaciones_aula",
+    name = "comparticiones_pdf",
     uniqueConstraints = @UniqueConstraint(
-        name = "uk_relacion_profesor_alumno",
-        columnNames = {"profesor", "alumno"}
+        name = "uk_comparticion_documento_alumno",
+        columnNames = {"documentoId", "alumno"}
     )
 )
-public class RelacionAula {
+public class ComparticionMaterial {
     @Id
     @Column(length = 36)
     private String id;
+
+    @Column(nullable = false, length = 36)
+    private String documentoId;
 
     @Column(nullable = false, length = 80)
     private String profesor;
@@ -27,19 +30,21 @@ public class RelacionAula {
     private String alumno;
 
     @Column(nullable = false)
-    private Instant creadoEn;
+    private Instant compartidoEn;
 
-    protected RelacionAula() {}
+    protected ComparticionMaterial() {}
 
-    public RelacionAula(String id, String profesor, String alumno, Instant creadoEn) {
+    public ComparticionMaterial(String id, String documentoId, String profesor, String alumno, Instant compartidoEn) {
         this.id = id;
+        this.documentoId = documentoId;
         this.profesor = profesor;
         this.alumno = alumno;
-        this.creadoEn = creadoEn;
+        this.compartidoEn = compartidoEn;
     }
 
     public String getId() { return id; }
+    public String getDocumentoId() { return documentoId; }
     public String getProfesor() { return profesor; }
     public String getAlumno() { return alumno; }
-    public Instant getCreadoEn() { return creadoEn; }
+    public Instant getCompartidoEn() { return compartidoEn; }
 }

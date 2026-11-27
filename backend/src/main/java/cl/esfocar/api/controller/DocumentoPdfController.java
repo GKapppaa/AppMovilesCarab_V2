@@ -1,10 +1,12 @@
-package cl.esfocar.api.documentos;
+package cl.esfocar.api.controller;
 
+import cl.esfocar.api.dto.CompartirDocumentoRequest;
+import cl.esfocar.api.dto.DocumentoResumenResponse;
+import cl.esfocar.api.model.ComparticionMaterial;
+import cl.esfocar.api.service.DocumentoPdfService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
-import java.util.List;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -26,23 +28,27 @@ public class DocumentoPdfController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public DocumentoResumen subir(
+    public DocumentoResumenResponse subir(
         @RequestHeader(value = "Authorization", required = false) String authorization,
         @RequestPart("archivo") MultipartFile archivo,
         @RequestParam(defaultValue = "") String resumen,
         @RequestParam(defaultValue = "General") String categoria
     ) {
-        return DocumentoResumen.desde(service.guardar(authorization, archivo, resumen, categoria));
+        return DocumentoResumenResponse.desde(service.guardar(authorization, archivo, resumen, categoria));
     }
 
     @GetMapping("/mios")
-    public List<DocumentoResumen> mios(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return service.listarPropios(authorization).stream().map(DocumentoResumen::desde).toList();
+    public List<DocumentoResumenResponse> mios(
+        @RequestHeader(value = "Authorization", required = false) String authorization
+    ) {
+        return service.listarPropios(authorization).stream().map(DocumentoResumenResponse::desde).toList();
     }
 
     @GetMapping("/compartidos")
-    public List<DocumentoResumen> compartidos(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return service.listarCompartidos(authorization).stream().map(DocumentoResumen::desde).toList();
+    public List<DocumentoResumenResponse> compartidos(
+        @RequestHeader(value = "Authorization", required = false) String authorization
+    ) {
+        return service.listarCompartidos(authorization).stream().map(DocumentoResumenResponse::desde).toList();
     }
 
     @PostMapping("/{documentoId}/compartir")
@@ -50,9 +56,9 @@ public class DocumentoPdfController {
     public ComparticionMaterial compartir(
         @RequestHeader(value = "Authorization", required = false) String authorization,
         @PathVariable String documentoId,
-        @Valid @RequestBody CompartirRequest body
+        @Valid @RequestBody CompartirDocumentoRequest request
     ) {
-        return service.compartir(authorization, documentoId, body.codigoAlumno());
+        return service.compartir(authorization, documentoId, request.codigoAlumno());
     }
 
     @GetMapping("/{documentoId}/contenido")
@@ -78,29 +84,5 @@ public class DocumentoPdfController {
         @PathVariable String documentoId
     ) {
         service.eliminar(authorization, documentoId);
-    }
-
-    public record CompartirRequest(@NotBlank @Size(max = 80) String codigoAlumno) {}
-
-    public record DocumentoResumen(
-        String id,
-        String propietario,
-        String nombre,
-        String resumen,
-        String categoria,
-        long bytes,
-        java.time.Instant creadoEn
-    ) {
-        static DocumentoResumen desde(DocumentoPdf documento) {
-            return new DocumentoResumen(
-                documento.getId(),
-                documento.getPropietario(),
-                documento.getNombre(),
-                documento.getResumen(),
-                documento.getCategoria(),
-                documento.getBytes(),
-                documento.getCreadoEn()
-            );
-        }
     }
 }

@@ -1,4 +1,4 @@
-package cl.esfocar.api;
+package cl.esfocar.api.model;
 
 import jakarta.persistence.*;
 

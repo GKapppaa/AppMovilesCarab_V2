@@ -1,5 +1,6 @@
-package cl.esfocar.api.aula;
+package cl.esfocar.api.repository;
 
+import cl.esfocar.api.model.RelacionAula;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 

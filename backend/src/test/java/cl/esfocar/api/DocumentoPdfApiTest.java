@@ -1,4 +1,4 @@
-package cl.esfocar.api.documentos;
+package cl.esfocar.api;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;

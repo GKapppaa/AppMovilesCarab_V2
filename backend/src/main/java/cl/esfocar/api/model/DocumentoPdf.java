@@ -1,4 +1,4 @@
-package cl.esfocar.api.documentos;
+package cl.esfocar.api.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

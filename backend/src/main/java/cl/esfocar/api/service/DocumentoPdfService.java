@@ -1,8 +1,12 @@
-package cl.esfocar.api.documentos;
+package cl.esfocar.api.service;
 
-import cl.esfocar.api.aula.AulaService;
-import cl.esfocar.api.sesion.SesionActiva;
-import cl.esfocar.api.sesion.SesionService;
+import cl.esfocar.api.service.AulaService;
+import cl.esfocar.api.model.SesionActiva;
+import cl.esfocar.api.service.SesionService;
+import cl.esfocar.api.model.ComparticionMaterial;
+import cl.esfocar.api.model.DocumentoPdf;
+import cl.esfocar.api.repository.ComparticionMaterialRepository;
+import cl.esfocar.api.repository.DocumentoPdfRepository;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

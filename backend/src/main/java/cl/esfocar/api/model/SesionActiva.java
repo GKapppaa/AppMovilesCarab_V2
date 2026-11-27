@@ -1,4 +1,4 @@
-package cl.esfocar.api.sesion;
+package cl.esfocar.api.model;
 
 import java.time.Instant;
 

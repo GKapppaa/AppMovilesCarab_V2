@@ -1,5 +1,6 @@
-package cl.esfocar.api.documentos;
+package cl.esfocar.api.repository;
 
+import cl.esfocar.api.model.DocumentoPdf;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

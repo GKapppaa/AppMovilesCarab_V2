@@ -1,5 +1,9 @@
-package cl.esfocar.api.sesion;
+package cl.esfocar.api.controller;
 
+import cl.esfocar.api.dto.SesionRequest;
+import cl.esfocar.api.dto.SesionResponse;
+import cl.esfocar.api.model.SesionActiva;
+import cl.esfocar.api.service.SesionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
