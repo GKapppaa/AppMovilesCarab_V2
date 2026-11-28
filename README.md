@@ -1,6 +1,8 @@
-# AppMovilesCarab — ESFOCAR
+# AppMovilesCarab V2 — ESFOCAR
 
 Aplicación Android de apoyo al estudio para estudiantes en formación. Es un **MVP académico** para DSY1105 — Desarrollo de Aplicaciones Móviles, no un producto institucional aprobado ni conectado a sistemas productivos de Carabineros, ESFOCAR o Duoc UC.
+
+Esta es la **segunda versión del proyecto** (`AppMovilesCarab_V2`). La versión Android indicada por Gradle se mantiene por separado (`versionName 1.0`).
 
 La app permite guardar material de estudio en el dispositivo, practicar con preguntas construidas desde los PDF y gestionar aula entre perfiles ficticios. El microservicio propio Spring Boot/Java administra sesiones de demo, almacena los bytes PDF en el servidor y permite que profesores los compartan con estudiantes. Room conserva la copia local para trabajar sin conexión.
 
@@ -100,6 +102,8 @@ En un teléfono por USB/ADB se puede usar el puente de igual forma. Si se utiliz
 ## API académica
 
 Spring Boot 3.5.7, Java 21, Spring Data JPA y **H2**. El backend de este repositorio no está configurado para PostgreSQL: usa H2 persistente al ejecutar y H2 en memoria en sus pruebas. La API almacena registros JSON genéricos identificados por tipo y clave; el `contenido` se guarda como texto JSON opaco, sin un esquema de dominio rígido.
+
+El código del backend está organizado por capas: los `controller` exponen la API, los `service` contienen las reglas de negocio, los `repository` acceden a H2 mediante Spring Data JPA, los `model` representan las entidades y los `dto` definen los datos de entrada/salida. Los endpoints y contratos HTTP se mantienen iguales.
 
 Tipos permitidos:
 
@@ -250,9 +254,14 @@ app/src/main/java/com/example/appcarab/
 └── ui/theme/     # Colores, tema y tipografía ESFOCAR
 
 backend/
-├── src/main/java/cl/esfocar/api/  # Spring Boot, entidad y CRUD REST
-├── src/main/resources/            # Configuración H2/puerto
-└── src/test/                      # Pruebas de API
+├── src/main/java/cl/esfocar/api/
+│   ├── controller/  # Endpoints REST: registros, aula, documentos y sesiones
+│   ├── service/     # Lógica de negocio y validaciones
+│   ├── repository/  # Persistencia con Spring Data JPA
+│   ├── model/       # Entidades JPA y estado de sesión
+│   └── dto/         # Solicitudes y respuestas de la API
+├── src/main/resources/ # Configuración H2/puerto
+└── src/test/           # Pruebas de integración de la API
 ```
 
 Tecnologías:
