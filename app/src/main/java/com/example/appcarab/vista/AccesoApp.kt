@@ -7,6 +7,13 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -116,18 +123,39 @@ fun AccesoApp(
         }
     }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (configuracionAbierta) {
-            PantallaConfiguracion(
-                preferencias = preferencias,
-                onTema = preferenciasRepository::cambiarTema,
-                onTamanoTexto = preferenciasRepository::cambiarTamanoTexto,
-                onReducirMovimiento = preferenciasRepository::cambiarReducirMovimiento,
-                onRestablecer = preferenciasRepository::restablecer,
-                onBack = { configuracionAbierta = false },
-            )
-            return@Surface
-        }
-        when (estado.pantalla) {
+        AnimatedContent(
+            targetState = configuracionAbierta to estado.pantalla,
+            transitionSpec = {
+                if (preferencias.reducirMovimiento) {
+                    fadeIn(tween(100)) togetherWith fadeOut(tween(100))
+                } else {
+                    val avanzar = when {
+                        targetState.first != initialState.first -> targetState.first
+                        else -> targetState.second.ordinal >= initialState.second.ordinal
+                    }
+                    val signo = if (avanzar) 1 else -1
+                    (slideInHorizontally(
+                        initialOffsetX = { ancho -> signo * ancho / 14 },
+                        animationSpec = tween(260),
+                    ) + fadeIn(tween(210))) togetherWith
+                        (slideOutHorizontally(
+                            targetOffsetX = { ancho -> -signo * ancho / 22 },
+                            animationSpec = tween(180),
+                        ) + fadeOut(tween(150)))
+                }
+            },
+            label = "transición entre vistas",
+        ) { (ajustesAbiertos, pantalla) ->
+            if (ajustesAbiertos) {
+                PantallaConfiguracion(
+                    preferencias = preferencias,
+                    onTema = preferenciasRepository::cambiarTema,
+                    onTamanoTexto = preferenciasRepository::cambiarTamanoTexto,
+                    onReducirMovimiento = preferenciasRepository::cambiarReducirMovimiento,
+                    onRestablecer = preferenciasRepository::restablecer,
+                    onBack = { configuracionAbierta = false },
+                )
+            } else when (pantalla) {
             PantallaAcceso.BIENVENIDA -> Bienvenida(
                 reducirMovimiento = preferencias.reducirMovimiento,
                 onLogin = { viewModel.irA(PantallaAcceso.INICIAR_SESION) },
@@ -259,5 +287,6 @@ fun AccesoApp(
                 },
             )
             }
+        }
     }
 }
