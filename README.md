@@ -15,6 +15,7 @@ La app permite guardar material de estudio en el dispositivo, practicar con preg
 - El idioma predeterminado de la app es español, aunque el sistema Android esté en otro idioma; inglés queda disponible como selección manual en Ajustes.
 - Navegación inferior: **Inicio**, **Aula**, **Material** y **Repaso**; el perfil se abre desde el icono superior.
 - La vista docente permite vincular estudiantes una vez y luego seleccionar al destinatario para compartir un PDF, enviar mensajes o asignar tareas.
+- El acceso incluye recuperación local de contraseña para la demostración: genera un código temporal visible en la app y actualiza la clave guardada en Room.
 - Las preguntas de trivia se generan localmente desde texto extraído de los PDF del usuario; ese contenido nunca se envía a servicios externos.
 - En Repaso se añade un buscador complementario de libros desde Open Library; no sustituye la trivia privada basada en PDF.
 - Los registros de aula existentes siguen sincronizándose best-effort con una bandeja Room y WorkManager.
@@ -239,9 +240,11 @@ La sincronización multi-dispositivo está implementada para perfiles vinculados
 - Nombre: 2–5 palabras válidas.
 - Correo con formato válido; la cuenta se crea localmente.
 - Contraseña: 8–64 caracteres, con mayúscula, minúscula, número y símbolo, sin espacios. La contraseña local se deriva con PBKDF2 y salt; no forma parte del JSON enviado para sincronizar el perfil.
+- Recuperación de demostración: el código de seis dígitos vence en 10 minutos, permite hasta cinco intentos y se conserva solo en memoria. No se envía correo; la pantalla muestra el código para probar el flujo con cuentas ficticias.
 - ID de perfil: `EST-<UUID>` o `PROF-<UUID>` para cuentas nuevas. Para compatibilidad, el validador acepta también IDs antiguos `EST-######`.
 - Código docente de demo: `DOCENTE-DEMO-2026`.
 - El bearer de demo limita operaciones por perfil/rol, pero el backend no autentica credenciales locales ni cifra su token en el almacenamiento de app. H2 y su consola son de desarrollo. No exponer este servicio a Internet ni usar datos reales.
+- La recuperación de contraseña también es exclusivamente local y de demostración. Al mostrar el código dentro de la app, no verifica la titularidad de una dirección de correo y no debe usarse con cuentas ni contraseñas reales.
 - El manifiesto habilita HTTP claro **solo en Debug**; una distribución Release requiere endpoint HTTPS y configuración de seguridad apropiada.
 
 ## Arquitectura y directorios

@@ -26,12 +26,19 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -78,6 +85,32 @@ internal fun FranjaDorada(modifier: Modifier = Modifier, alto: Dp = 3.dp) {
     Row(modifier.fillMaxWidth().height(alto)) {
         Box(Modifier.weight(1f).fillMaxSize().background(MaterialTheme.colorScheme.primary))
         Box(Modifier.weight(0.38f).fillMaxSize().background(Esfocar.colores.dorado))
+    }
+}
+
+@Composable
+internal fun EtiquetaBotonCarga(cargando: Boolean, textoCargando: String, texto: String) {
+    AnimatedContent(
+        targetState = cargando,
+        transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(90)) },
+        label = "estado de carga del botón",
+    ) { enCarga ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (enCarga) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    color = LocalContentColor.current,
+                    strokeWidth = 2.dp,
+                )
+            }
+            Text(
+                if (enCarga) textoCargando else texto,
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
     }
 }
 

@@ -72,7 +72,18 @@ fun AccesoApp(
             }
         }
     }
-    BackHandler(enabled = configuracionAbierta) { configuracionAbierta = false }
+    BackHandler(
+        enabled = configuracionAbierta ||
+            estado.pantalla == PantallaAcceso.RECUPERAR_SOLICITUD ||
+            estado.pantalla == PantallaAcceso.RECUPERAR_RESTABLECER,
+    ) {
+        when {
+            configuracionAbierta -> configuracionAbierta = false
+            estado.pantalla == PantallaAcceso.RECUPERAR_RESTABLECER ->
+                viewModel.irA(PantallaAcceso.RECUPERAR_SOLICITUD)
+            else -> viewModel.irA(PantallaAcceso.INICIAR_SESION)
+        }
+    }
 
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         val usuarioId = estado.usuarioId
@@ -125,11 +136,31 @@ fun AccesoApp(
             )
             PantallaAcceso.INICIAR_SESION -> FormularioSesion(
                 mensaje = estado.mensaje,
+                mensajeEsError = estado.mensajeEsError,
                 cargando = estado.cargando,
                 onBack = { viewModel.irA(PantallaAcceso.BIENVENIDA) },
                 onRegister = { viewModel.irA(PantallaAcceso.REGISTRO) },
+                onRecoverPassword = { viewModel.irA(PantallaAcceso.RECUPERAR_SOLICITUD) },
                 onSettings = { configuracionAbierta = true },
                 onSubmit = viewModel::iniciarSesion,
+            )
+            PantallaAcceso.RECUPERAR_SOLICITUD -> FormularioSolicitudRecuperacion(
+                correoInicial = estado.correoRecuperacion,
+                mensaje = estado.mensaje,
+                cargando = estado.cargando,
+                onBack = { viewModel.irA(PantallaAcceso.INICIAR_SESION) },
+                onSettings = { configuracionAbierta = true },
+                onSubmit = viewModel::solicitarRecuperacion,
+            )
+            PantallaAcceso.RECUPERAR_RESTABLECER -> FormularioRestablecerContrasena(
+                correo = estado.correoRecuperacion,
+                codigoDemo = estado.codigoRecuperacionDemo,
+                mensaje = estado.mensaje,
+                cargando = estado.cargando,
+                onBack = { viewModel.irA(PantallaAcceso.RECUPERAR_SOLICITUD) },
+                onRequestAgain = { viewModel.solicitarRecuperacion(estado.correoRecuperacion) },
+                onSettings = { configuracionAbierta = true },
+                onSubmit = viewModel::restablecerContrasena,
             )
             PantallaAcceso.REGISTRO -> FormularioRegistro(
                 mensaje = estado.mensaje,
@@ -227,6 +258,6 @@ fun AccesoApp(
                     }
                 },
             )
-        }
+            }
     }
 }

@@ -65,9 +65,11 @@ private fun LineaAlternativa(pregunta: String, accion: String, onClick: () -> Un
 @Composable
 internal fun FormularioSesion(
     mensaje: String?,
+    mensajeEsError: Boolean,
     cargando: Boolean,
     onBack: () -> Unit,
     onRegister: () -> Unit,
+    onRecoverPassword: () -> Unit,
     onSettings: () -> Unit,
     onSubmit: (String, String) -> Unit,
 ) {
@@ -97,7 +99,7 @@ internal fun FormularioSesion(
         Spacer(Modifier.height(12.dp))
         PasswordField(password, { password = it }, passwordError, stringResource(R.string.campo_contrasena))
         if (passwordError) ValidationHint(stringResource(R.string.error_contrasena_vacia))
-        mensaje?.let { InlineMessage(it, true) }
+        mensaje?.let { InlineMessage(it, mensajeEsError) }
         Spacer(Modifier.height(24.dp))
         Button(
             onClick = enviar,
@@ -105,13 +107,184 @@ internal fun FormularioSesion(
             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = MaterialTheme.shapes.medium,
         ) {
-            Text(
-                stringResource(if (cargando) R.string.sesion_verificando else R.string.sesion_ingresar),
-                style = MaterialTheme.typography.titleSmall,
+            EtiquetaBotonCarga(
+                cargando = cargando,
+                textoCargando = stringResource(R.string.sesion_verificando),
+                texto = stringResource(R.string.sesion_ingresar),
             )
         }
         Spacer(Modifier.height(4.dp))
+        LineaAlternativa(
+            stringResource(R.string.recuperacion_olvido),
+            stringResource(R.string.recuperacion_abrir),
+            onRecoverPassword,
+        )
         LineaAlternativa(stringResource(R.string.sesion_sin_cuenta), stringResource(R.string.sesion_registrate), onRegister)
+    }
+}
+
+@Composable
+internal fun FormularioSolicitudRecuperacion(
+    correoInicial: String,
+    mensaje: String?,
+    cargando: Boolean,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    onSubmit: (String) -> Unit,
+) {
+    var email by rememberSaveable(correoInicial) { mutableStateOf(correoInicial) }
+    var enviado by rememberSaveable { mutableStateOf(false) }
+    val emailError = enviado && !ValidadoresFormulario.correoValido(email)
+
+    AuthPage(onBack = onBack, onSettings = onSettings) {
+        TituloFormulario(
+            stringResource(R.string.recuperacion_titulo),
+            stringResource(R.string.recuperacion_subtitulo),
+        )
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it.trimStart() },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.campo_correo)) },
+            singleLine = true,
+            isError = emailError,
+            supportingText = if (emailError) ({ ValidationHint(stringResource(R.string.error_correo)) }) else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+            shape = MaterialTheme.shapes.medium,
+        )
+        Text(
+            stringResource(R.string.recuperacion_modo_demo),
+            modifier = Modifier.padding(top = 8.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        mensaje?.let { InlineMessage(it, true) }
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = {
+                enviado = true
+                if (ValidadoresFormulario.correoValido(email)) onSubmit(email)
+            },
+            enabled = !cargando,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            EtiquetaBotonCarga(
+                cargando = cargando,
+                textoCargando = stringResource(R.string.recuperacion_generando),
+                texto = stringResource(R.string.recuperacion_generar),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun FormularioRestablecerContrasena(
+    correo: String,
+    codigoDemo: String?,
+    mensaje: String?,
+    cargando: Boolean,
+    onBack: () -> Unit,
+    onRequestAgain: () -> Unit,
+    onSettings: () -> Unit,
+    onSubmit: (String, String, String) -> Unit,
+) {
+    var codigo by rememberSaveable { mutableStateOf("") }
+    var nuevaContrasena by rememberSaveable { mutableStateOf("") }
+    var confirmacion by rememberSaveable { mutableStateOf("") }
+    var enviado by rememberSaveable { mutableStateOf(false) }
+    val codigoError = enviado && !ValidadoresFormulario.codigoRecuperacionValido(codigo)
+    val contrasenaError = enviado && !ValidadoresFormulario.contrasenaValida(nuevaContrasena)
+    val confirmacionError = enviado && !ValidadoresFormulario.contrasenasCoinciden(nuevaContrasena, confirmacion)
+
+    AuthPage(onBack = onBack, onSettings = onSettings) {
+        TituloFormulario(
+            stringResource(R.string.recuperacion_actualizar_titulo),
+            stringResource(R.string.recuperacion_actualizar_subtitulo, correo),
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            androidx.compose.foundation.layout.Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    stringResource(R.string.recuperacion_codigo_demo_titulo),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Text(
+                    codigoDemo ?: stringResource(R.string.recuperacion_codigo_no_disponible),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    stringResource(R.string.recuperacion_codigo_demo_detalle),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        OutlinedTextField(
+            value = codigo,
+            onValueChange = { codigo = it.filter(Char::isDigit).take(6) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.recuperacion_codigo_campo)) },
+            singleLine = true,
+            isError = codigoError,
+            supportingText = if (codigoError) ({ ValidationHint(stringResource(R.string.recuperacion_codigo_formato)) }) else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+            shape = MaterialTheme.shapes.medium,
+        )
+        Spacer(Modifier.height(10.dp))
+        PasswordField(
+            nuevaContrasena,
+            { nuevaContrasena = it },
+            contrasenaError,
+            stringResource(R.string.recuperacion_nueva_contrasena),
+        )
+        if (contrasenaError) ValidationHint(stringResource(R.string.error_contrasena_reglas))
+        Spacer(Modifier.height(10.dp))
+        PasswordField(
+            confirmacion,
+            { confirmacion = it },
+            confirmacionError,
+            stringResource(R.string.campo_confirmar_contrasena),
+        )
+        if (confirmacionError) ValidationHint(stringResource(R.string.error_contrasenas_distintas))
+        mensaje?.let { InlineMessage(it, true) }
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = {
+                enviado = true
+                if (ValidadoresFormulario.codigoRecuperacionValido(codigo) &&
+                    ValidadoresFormulario.contrasenaValida(nuevaContrasena) &&
+                    ValidadoresFormulario.contrasenasCoinciden(nuevaContrasena, confirmacion)
+                ) {
+                    onSubmit(codigo, nuevaContrasena, confirmacion)
+                }
+            },
+            enabled = !cargando,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            EtiquetaBotonCarga(
+                cargando = cargando,
+                textoCargando = stringResource(R.string.recuperacion_guardando),
+                texto = stringResource(R.string.recuperacion_guardar),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        LineaAlternativa(
+            stringResource(R.string.recuperacion_codigo_vencido),
+            stringResource(R.string.recuperacion_solicitar_otro),
+            onRequestAgain,
+        )
     }
 }
 
@@ -225,9 +398,10 @@ internal fun FormularioRegistro(
             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = MaterialTheme.shapes.medium,
         ) {
-            Text(
-                stringResource(if (cargando) R.string.registro_creando else R.string.crear_cuenta),
-                style = MaterialTheme.typography.titleSmall,
+            EtiquetaBotonCarga(
+                cargando = cargando,
+                textoCargando = stringResource(R.string.registro_creando),
+                texto = stringResource(R.string.crear_cuenta),
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -286,9 +460,10 @@ internal fun FormularioPerfil(
             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = MaterialTheme.shapes.medium,
         ) {
-            Text(
-                stringResource(if (cargando) R.string.perfil_guardando else R.string.perfil_guardar),
-                style = MaterialTheme.typography.titleSmall,
+            EtiquetaBotonCarga(
+                cargando = cargando,
+                textoCargando = stringResource(R.string.perfil_guardando),
+                texto = stringResource(R.string.perfil_guardar),
             )
         }
     }
