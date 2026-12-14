@@ -307,7 +307,7 @@ Hay 40 pruebas JVM para validadores, resumen/trivia local, repositorios de usuar
 - `testDebugUnitTest`: pruebas JVM de la app (incluye repositorios, validadores y Open Library).
 - `compileDebugAndroidTestKotlin`: comprueba que compilen las pruebas instrumentadas.
 - `connectedDebugAndroidTest`: pruebas de Room/Compose y la integración HTTP de perfil/sesión; usar un APK compilado con la URL correcta de Railway.
-- `./gradlew -p backend test`: 17 pruebas MockMvc de salud, CRUD, sesiones, mensajes/tareas protegidos y ciclo de vida/aislamiento de PDF con H2 en memoria.
+- `./gradlew -p backend test`: 13 pruebas MockMvc de salud, CRUD, sesiones, mensajes/tareas protegidos y ciclo de vida/aislamiento de PDF con H2 en memoria.
 - Integración Android contra Railway: `.\gradlew.bat connectedDebugAndroidTest "-PapiBaseUrl=https://<dominio-railway>/api/v1/"` en Windows; usa un perfil ficticio, comprueba el rol y elimina ese perfil al terminar.
 
 JaCoCo genera dos métricas Android para no confundir cobertura de lógica con Compose/Room generado: `jacocoDebugUnitTestReport` informa el proyecto completo y `jacocoCoreLogicReport` mide clases de lógica de usuario, aula, sincronización, validadores, trivia y Open Library. `jacocoCoreLogicCoverageVerification` exige ≥80% de líneas en ese alcance. La última medición fue 87,1% de líneas en lógica core y 84,5% en el backend; el reporte completo Android, que incluye pantallas/UI y código generado no cubierto por JVM, fue 11,5%. Reportes HTML: `app/build/reports/jacoco/jacocoCoreLogicReport/html/index.html` y `backend/build/reports/jacoco/test/html/index.html`. El reporte completo se conserva como contexto, no se presenta como 80% global.
