@@ -6,6 +6,8 @@ import com.example.appcarab.R
 import com.example.appcarab.modelo.ApiDocumentosRepository
 import com.example.appcarab.modelo.Textos
 import kotlinx.coroutines.CancellationException
+import java.io.IOException
+import retrofit2.HttpException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +19,27 @@ data class EstadoSesionRemota(
     val cargando: Boolean = false,
     val error: String? = null,
 )
+
+enum class TipoErrorSesionRemota {
+    CONEXION,
+    PERFIL_NO_SINCRONIZADO,
+    ROL_INCORRECTO,
+    SERVIDOR,
+    SOLICITUD_RECHAZADA,
+    DESCONOCIDO,
+}
+
+internal fun clasificarErrorSesionRemota(error: Throwable): TipoErrorSesionRemota = when (error) {
+    is CancellationException -> throw error
+    is IOException -> TipoErrorSesionRemota.CONEXION
+    is HttpException -> when (error.code()) {
+        401 -> TipoErrorSesionRemota.PERFIL_NO_SINCRONIZADO
+        403 -> TipoErrorSesionRemota.ROL_INCORRECTO
+        in 500..599 -> TipoErrorSesionRemota.SERVIDOR
+        else -> TipoErrorSesionRemota.SOLICITUD_RECHAZADA
+    }
+    else -> TipoErrorSesionRemota.DESCONOCIDO
+}
 
 class SesionRemotaVistaModelo(
     private val api: ApiDocumentosRepository,
@@ -37,10 +60,18 @@ class SesionRemotaVistaModelo(
                 _estado.value = EstadoSesionRemota(codigoPerfil = codigoPerfil, token = sesion.token)
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                val mensaje = when (clasificarErrorSesionRemota(error)) {
+                    TipoErrorSesionRemota.CONEXION -> R.string.sesion_remota_error_conexion
+                    TipoErrorSesionRemota.PERFIL_NO_SINCRONIZADO -> R.string.sesion_remota_error_perfil
+                    TipoErrorSesionRemota.ROL_INCORRECTO -> R.string.sesion_remota_error_rol
+                    TipoErrorSesionRemota.SERVIDOR -> R.string.sesion_remota_error_servidor
+                    TipoErrorSesionRemota.SOLICITUD_RECHAZADA -> R.string.sesion_remota_error_solicitud
+                    TipoErrorSesionRemota.DESCONOCIDO -> R.string.sesion_remota_no_disponible
+                }
                 _estado.value = EstadoSesionRemota(
                     codigoPerfil = codigoPerfil,
-                    error = textos.get(R.string.sesion_remota_no_disponible),
+                    error = textos.get(mensaje),
                 )
             }
         }

@@ -1,6 +1,5 @@
 package com.example.appcarab.vistaModelo
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.appcarab.R
@@ -73,8 +72,7 @@ class InicioSesionVistaModelo(
                         rolUsuario = usuario?.role ?: "ESTUDIANTE",
                     )
                 }
-                .onFailure { error ->
-                    Log.e(TAG, "Falló el inicio de sesión", error)
+                .onFailure {
                     _estado.value = _estado.value.copy(
                         cargando = false,
                         mensaje = textos.get(R.string.vm_error_inicio),
@@ -117,8 +115,7 @@ class InicioSesionVistaModelo(
                         rolUsuario = usuario?.role ?: role,
                     )
                 }
-                .onFailure { error ->
-                    Log.e(TAG, "Falló el registro de usuario", error)
+                .onFailure {
                     _estado.value = _estado.value.copy(
                         cargando = false,
                         mensaje = textos.get(R.string.vm_error_registro),
@@ -151,8 +148,7 @@ class InicioSesionVistaModelo(
                         nombreUsuario = usuario?.nombre ?: _estado.value.nombreUsuario,
                     )
                 }
-                .onFailure { error ->
-                    Log.e(TAG, "Falló la actualización del perfil", error)
+                .onFailure {
                     _estado.value = _estado.value.copy(
                         cargando = false,
                         mensaje = textos.get(R.string.vm_error_perfil),
@@ -196,8 +192,7 @@ class InicioSesionVistaModelo(
                         )
                     }
                 }
-                .onFailure { error ->
-                    Log.e(TAG, "Falló la solicitud de recuperación local", error)
+                .onFailure {
                     _estado.value = _estado.value.copy(
                         cargando = false,
                         mensaje = textos.get(R.string.recuperacion_error_generico),
@@ -267,8 +262,7 @@ class InicioSesionVistaModelo(
                         )
                     }
                 }
-                .onFailure { error ->
-                    Log.e(TAG, "Falló el restablecimiento local de contraseña", error)
+                .onFailure {
                     _estado.value = _estado.value.copy(
                         cargando = false,
                         mensaje = textos.get(R.string.recuperacion_error_generico),
@@ -290,9 +284,5 @@ class InicioSesionVistaModelo(
 
     fun cerrarSesion() {
         _estado.value = EstadoAcceso(pantalla = PantallaAcceso.BIENVENIDA)
-    }
-
-    private companion object {
-        const val TAG = "InicioSesionVM"
     }
 }

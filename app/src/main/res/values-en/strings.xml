@@ -110,6 +110,12 @@
     <!-- Classroom results -->
     <string name="aula_error_generico">Couldn\'t complete the action.</string>
     <string name="aula_solo_profesor">This action is only for teacher profiles.</string>
+    <string name="aula_solo_estudiante">This synchronization is only available to student profiles.</string>
+    <string name="sesion_remota_error_conexion">Could not connect to the shared classroom. Check your internet connection and that the APK uses Railway\'s public URL. Your local data is still available; you can retry.</string>
+    <string name="sesion_remota_error_perfil">Railway cannot find this profile (401). Connect to the internet to sync it, then sign in again.</string>
+    <string name="sesion_remota_error_rol">The local role does not match the remote profile (403). Check the role and sign in again; your local data is still available.</string>
+    <string name="sesion_remota_error_servidor">Railway returned a server error. Try again later; your local data is still available.</string>
+    <string name="sesion_remota_error_solicitud">Railway rejected the session. Check that the profile is synced and that its role is correct.</string>
     <string name="aula_formato_id">The ID must use the EST- format shown on the student\'s profile.</string>
     <string name="aula_estudiante_no_existe">There is no student with that ID.</string>
     <string name="aula_no_autoasignar">You can\'t add yourself to your own section.</string>

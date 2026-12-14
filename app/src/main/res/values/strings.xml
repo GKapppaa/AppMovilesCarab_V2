@@ -112,6 +112,12 @@
     <!-- Aula: resultados -->
     <string name="aula_error_generico">No se pudo completar la acción.</string>
     <string name="aula_solo_profesor">Esta acción es solo para perfiles de profesor.</string>
+    <string name="aula_solo_estudiante">Esta sincronización solo está disponible para perfiles de estudiante.</string>
+    <string name="sesion_remota_error_conexion">No se pudo conectar con el aula compartida. Comprueba internet y que el APK apunte a la URL pública de Railway. Tus datos locales siguen disponibles; puedes reintentar.</string>
+    <string name="sesion_remota_error_perfil">Railway no encuentra este perfil (401). Conéctate a internet para sincronizarlo y vuelve a iniciar sesión.</string>
+    <string name="sesion_remota_error_rol">El rol local no coincide con el perfil remoto (403). Comprueba el rol y vuelve a iniciar sesión; tus datos locales siguen disponibles.</string>
+    <string name="sesion_remota_error_servidor">Railway respondió con un error del servidor. Inténtalo más tarde; tus datos locales siguen disponibles.</string>
+    <string name="sesion_remota_error_solicitud">Railway rechazó la sesión. Comprueba que el perfil esté sincronizado y que el rol sea el correcto.</string>
     <string name="aula_formato_id">El ID debe tener el formato EST- que aparece en el perfil del estudiante.</string>
     <string name="aula_estudiante_no_existe">No existe un estudiante con ese ID.</string>
     <string name="aula_no_autoasignar">No puedes asignarte a tu propia sección.</string>
