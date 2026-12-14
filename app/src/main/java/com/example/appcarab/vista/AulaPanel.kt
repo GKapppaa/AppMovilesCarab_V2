@@ -217,12 +217,7 @@ private fun PanelDocente(
                         fontWeight = FontWeight.SemiBold,
                     )
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val accionesDisponibles = if (alumnoSeleccionado.aulaLocal) {
-                            AccionDocente.entries
-                        } else {
-                            listOf(AccionDocente.COMPARTIR)
-                        }
-                        accionesDisponibles.forEach { item ->
+                        AccionDocente.entries.forEach { item ->
                             FilterChip(
                                 selected = accion == item,
                                 onClick = { accionSeleccionada = item.name },

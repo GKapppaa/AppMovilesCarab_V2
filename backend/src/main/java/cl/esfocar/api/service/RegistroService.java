@@ -13,7 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class RegistroService {
-    private static final Set<String> TIPOS = Set.of("perfiles", "secciones", "mensajes", "materiales", "tareas");
+    private static final Set<String> TIPOS = Set.of("perfiles", "secciones", "materiales");
 
     private final RegistroRepository repository;
 

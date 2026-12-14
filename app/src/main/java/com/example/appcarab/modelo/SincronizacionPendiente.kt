@@ -37,6 +37,12 @@ class SincronizacionPendiente(
     suspend fun procesarPendientes(): Boolean {
         try {
             for (pendiente in dao.pendientes()) {
+                if (pendiente.tipo in TIPOS_AULA_PROTEGIDOS) {
+                    // Versiones anteriores dejaban mensajes y tareas en el outbox público.
+                    // Se reenvían con la sesión protegida desde AulaRepository al abrir la app.
+                    dao.eliminar(pendiente.tipo, pendiente.clave)
+                    continue
+                }
                 val resultado = api.sincronizar(pendiente.tipo, pendiente.clave, pendiente.contenido)
                 if (!resultado.sincronizado) return false
                 confirmar(pendiente)
@@ -80,5 +86,6 @@ class SincronizacionPendiente(
 
     companion object {
         const val NOMBRE_TRABAJO = "sincronizacion-api-pendiente"
+        private val TIPOS_AULA_PROTEGIDOS = setOf("mensajes", "tareas")
     }
 }

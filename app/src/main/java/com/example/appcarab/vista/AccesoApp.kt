@@ -258,13 +258,24 @@ fun AccesoApp(
                         aulaViewModel.agregarAlumno(it, codigo, estadoSesionRemota.token)
                     }
                 },
-                onSendMessage = { codigo, texto -> estado.usuarioId?.let { aulaViewModel.enviarMensaje(it, codigo, texto) } },
+                onSendMessage = { codigo, texto ->
+                    estado.usuarioId?.let { aulaViewModel.enviarMensaje(it, codigo, texto, estadoSesionRemota.token) }
+                },
                 onShareMaterial = { codigo, documentoId ->
                     estado.usuarioId?.let {
                         aulaViewModel.compartirMaterial(it, codigo, documentoId, estadoSesionRemota.token)
                     }
                 },
-                onAssignTask = { codigo, titulo, descripcion -> estado.usuarioId?.let { aulaViewModel.asignarTarea(it, codigo, titulo, descripcion) } },
+                onAssignTask = { codigo, titulo, descripcion ->
+                    estado.usuarioId?.let {
+                        aulaViewModel.asignarTarea(it, codigo, titulo, descripcion, estadoSesionRemota.token)
+                    }
+                },
+                onEnterAula = {
+                    estado.usuarioId?.let {
+                        aulaViewModel.sincronizarRemoto(it, estado.rolUsuario, estadoSesionRemota.token)
+                    }
+                },
                 onEditProfile = { viewModel.irA(PantallaAcceso.EDITAR_PERFIL) },
                 onSettings = { configuracionAbierta = true },
                 onLogout = {
