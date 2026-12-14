@@ -28,6 +28,9 @@ interface PendienteSincronizacionDao {
     @Query("DELETE FROM pendiente_sincronizacion WHERE tipo = :tipo AND clave = :clave AND actualizadoEn = :actualizadoEn AND contenido = :contenido")
     suspend fun confirmar(tipo: String, clave: String, actualizadoEn: Long, contenido: String)
 
+    @Query("DELETE FROM pendiente_sincronizacion WHERE tipo = :tipo AND clave = :clave")
+    suspend fun eliminar(tipo: String, clave: String)
+
     @Query("SELECT COUNT(*) FROM pendiente_sincronizacion")
     suspend fun cantidad(): Int
 }

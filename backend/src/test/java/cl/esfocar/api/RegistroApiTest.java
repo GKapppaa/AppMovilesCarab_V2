@@ -30,29 +30,35 @@ class RegistroApiTest {
 
     @Test
     void recordsSupportCreateReadUpdateAndDelete() throws Exception {
-        mvc.perform(post("/api/v1/mensajes").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/perfiles").contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"clave":"msg-1","contenido":"{\\"alumnoId\\":\\"EST-000001\\",\\"texto\\":\\"Repasar unidad 1\\"}"}
+                    {"clave":"PROF-TEST-1","contenido":"{\\"rol\\":\\"PROFESOR\\"}"}
                     """))
             .andExpect(status().isCreated());
 
-        mvc.perform(get("/api/v1/mensajes/msg-1"))
+        mvc.perform(get("/api/v1/perfiles/PROF-TEST-1"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.clave").value("msg-1"));
+            .andExpect(jsonPath("$.clave").value("PROF-TEST-1"));
 
-        mvc.perform(put("/api/v1/mensajes/msg-1").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/v1/perfiles/PROF-TEST-1").contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"contenido":"{\\"alumnoId\\":\\"EST-000001\\",\\"texto\\":\\"Repasar unidad 2\\"}"}
+                    {"contenido":"{\\"rol\\":\\"PROFESOR\\",\\"nombre\\":\\"Docente\\"}"}
                     """))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.contenido").value(org.hamcrest.Matchers.containsString("unidad 2")));
+            .andExpect(jsonPath("$.contenido").value(org.hamcrest.Matchers.containsString("Docente")));
 
-        mvc.perform(delete("/api/v1/mensajes/msg-1")).andExpect(status().isNoContent());
-        mvc.perform(get("/api/v1/mensajes/msg-1")).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/v1/perfiles/PROF-TEST-1")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/perfiles/PROF-TEST-1")).andExpect(status().isNotFound());
     }
 
     @Test
     void unknownResourceTypeIsRejected() throws Exception {
         mvc.perform(get("/api/v1/unknown")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void privateAulaRecordsAreNotAvailableThroughTheGenericApi() throws Exception {
+        mvc.perform(get("/api/v1/mensajes")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/tareas")).andExpect(status().isBadRequest());
     }
 }

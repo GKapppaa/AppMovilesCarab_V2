@@ -8,6 +8,8 @@ import com.example.appcarab.modelo.RegistroApiRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,6 +18,36 @@ import retrofit2.HttpException
 import retrofit2.Response
 
 class ApiRestRepositoryTest {
+
+    @Test
+    fun configuraRetrofitConLaBaseUrlYUsaLasRutasDeRegistro() = runBlocking {
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse().setResponseCode(201).setBody(
+                """{"id":1,"tipo":"perfiles","clave":"PROF-TEST","contenido":"perfil"}""",
+            ),
+        )
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"id":1,"tipo":"perfiles","clave":"PROF-TEST","contenido":"perfil"}""",
+            ),
+        )
+        server.start()
+        try {
+            val repository = ApiRestRepository(server.url("/api/v1/").toString())
+            val result = repository.sincronizar("perfiles", "PROF-TEST", "perfil")
+            val post = server.takeRequest()
+            val get = server.takeRequest()
+
+            assertTrue(result.sincronizado)
+            assertEquals("POST", post.method)
+            assertEquals("/api/v1/perfiles", post.path)
+            assertEquals("GET", get.method)
+            assertEquals("/api/v1/perfiles/PROF-TEST", get.path)
+        } finally {
+            server.shutdown()
+        }
+    }
 
     // API falsa: cuenta las llamadas y devuelve lo que le indicamos desde cada prueba.
     class FakeEsfocarApi : EsfocarApi {
@@ -99,8 +131,7 @@ class ApiRestRepositoryTest {
 
         assertFalse(resultado.sincronizado)
         assertEquals(0, api.llamadasPut)
-        // El mensaje sigue diciendo "Sincronizado" aunque la verificación no coincida.
-        assertEquals("Sincronizado con el servicio remoto.", resultado.mensaje)
+        assertEquals("Guardado localmente; se sincronizará al volver la conexión.", resultado.mensaje)
     }
 
     @Test

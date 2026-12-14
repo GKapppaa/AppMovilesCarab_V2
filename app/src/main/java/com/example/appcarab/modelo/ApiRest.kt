@@ -39,21 +39,10 @@ interface EsfocarApi {
 data class ActualizarRegistroRequest(val contenido: String)
 
 class ApiRestRepository(
-    private val api: EsfocarApi = Retrofit.Builder()
-        .client(
-            OkHttpClient.Builder()
-                .connectTimeout(2, TimeUnit.SECONDS)
-                .readTimeout(3, TimeUnit.SECONDS)
-                .writeTimeout(3, TimeUnit.SECONDS)
-                .callTimeout(4, TimeUnit.SECONDS)
-                .retryOnConnectionFailure(true)
-                .build(),
-        )
-        .baseUrl(BuildConfig.API_BASE_URL)
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
-        .create(EsfocarApi::class.java),
+    private val api: EsfocarApi = crearApi(BuildConfig.API_BASE_URL),
 ) {
+    constructor(baseUrl: String) : this(crearApi(baseUrl))
+
     /** Sincronización best-effort: Room sigue siendo la fuente local si el backend no está disponible. */
     suspend fun sincronizar(tipo: String, clave: String, contenido: String): ResultadoSync {
         return try {
@@ -64,11 +53,33 @@ class ApiRestRepository(
                 api.actualizar(tipo, clave, ActualizarRegistroRequest(contenido))
             }
             val verificado = api.obtener(tipo, clave)
-            ResultadoSync(verificado.contenido == contenido, "Sincronizado con el servicio remoto.")
+            val sincronizado = verificado.contenido == contenido
+            ResultadoSync(
+                sincronizado,
+                if (sincronizado) "Sincronizado con el servicio remoto."
+                else "Guardado localmente; se sincronizará al volver la conexión.",
+            )
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
             ResultadoSync(false, "Guardado localmente; se sincronizará al volver la conexión.")
         }
+    }
+
+    companion object {
+        private fun crearApi(baseUrl: String): EsfocarApi = Retrofit.Builder()
+            .client(
+                OkHttpClient.Builder()
+                    .connectTimeout(2, TimeUnit.SECONDS)
+                    .readTimeout(3, TimeUnit.SECONDS)
+                    .writeTimeout(3, TimeUnit.SECONDS)
+                    .callTimeout(4, TimeUnit.SECONDS)
+                    .retryOnConnectionFailure(true)
+                    .build(),
+            )
+            .baseUrl(baseUrl)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(EsfocarApi::class.java)
     }
 }

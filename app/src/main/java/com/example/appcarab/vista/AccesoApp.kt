@@ -7,6 +7,13 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -72,7 +79,18 @@ fun AccesoApp(
             }
         }
     }
-    BackHandler(enabled = configuracionAbierta) { configuracionAbierta = false }
+    BackHandler(
+        enabled = configuracionAbierta ||
+            estado.pantalla == PantallaAcceso.RECUPERAR_SOLICITUD ||
+            estado.pantalla == PantallaAcceso.RECUPERAR_RESTABLECER,
+    ) {
+        when {
+            configuracionAbierta -> configuracionAbierta = false
+            estado.pantalla == PantallaAcceso.RECUPERAR_RESTABLECER ->
+                viewModel.irA(PantallaAcceso.RECUPERAR_SOLICITUD)
+            else -> viewModel.irA(PantallaAcceso.INICIAR_SESION)
+        }
+    }
 
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         val usuarioId = estado.usuarioId
@@ -105,18 +123,39 @@ fun AccesoApp(
         }
     }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (configuracionAbierta) {
-            PantallaConfiguracion(
-                preferencias = preferencias,
-                onTema = preferenciasRepository::cambiarTema,
-                onTamanoTexto = preferenciasRepository::cambiarTamanoTexto,
-                onReducirMovimiento = preferenciasRepository::cambiarReducirMovimiento,
-                onRestablecer = preferenciasRepository::restablecer,
-                onBack = { configuracionAbierta = false },
-            )
-            return@Surface
-        }
-        when (estado.pantalla) {
+        AnimatedContent(
+            targetState = configuracionAbierta to estado.pantalla,
+            transitionSpec = {
+                if (preferencias.reducirMovimiento) {
+                    fadeIn(tween(100)) togetherWith fadeOut(tween(100))
+                } else {
+                    val avanzar = when {
+                        targetState.first != initialState.first -> targetState.first
+                        else -> targetState.second.ordinal >= initialState.second.ordinal
+                    }
+                    val signo = if (avanzar) 1 else -1
+                    (slideInHorizontally(
+                        initialOffsetX = { ancho -> signo * ancho / 14 },
+                        animationSpec = tween(260),
+                    ) + fadeIn(tween(210))) togetherWith
+                        (slideOutHorizontally(
+                            targetOffsetX = { ancho -> -signo * ancho / 22 },
+                            animationSpec = tween(180),
+                        ) + fadeOut(tween(150)))
+                }
+            },
+            label = "transición entre vistas",
+        ) { (ajustesAbiertos, pantalla) ->
+            if (ajustesAbiertos) {
+                PantallaConfiguracion(
+                    preferencias = preferencias,
+                    onTema = preferenciasRepository::cambiarTema,
+                    onTamanoTexto = preferenciasRepository::cambiarTamanoTexto,
+                    onReducirMovimiento = preferenciasRepository::cambiarReducirMovimiento,
+                    onRestablecer = preferenciasRepository::restablecer,
+                    onBack = { configuracionAbierta = false },
+                )
+            } else when (pantalla) {
             PantallaAcceso.BIENVENIDA -> Bienvenida(
                 reducirMovimiento = preferencias.reducirMovimiento,
                 onLogin = { viewModel.irA(PantallaAcceso.INICIAR_SESION) },
@@ -125,11 +164,31 @@ fun AccesoApp(
             )
             PantallaAcceso.INICIAR_SESION -> FormularioSesion(
                 mensaje = estado.mensaje,
+                mensajeEsError = estado.mensajeEsError,
                 cargando = estado.cargando,
                 onBack = { viewModel.irA(PantallaAcceso.BIENVENIDA) },
                 onRegister = { viewModel.irA(PantallaAcceso.REGISTRO) },
+                onRecoverPassword = { viewModel.irA(PantallaAcceso.RECUPERAR_SOLICITUD) },
                 onSettings = { configuracionAbierta = true },
                 onSubmit = viewModel::iniciarSesion,
+            )
+            PantallaAcceso.RECUPERAR_SOLICITUD -> FormularioSolicitudRecuperacion(
+                correoInicial = estado.correoRecuperacion,
+                mensaje = estado.mensaje,
+                cargando = estado.cargando,
+                onBack = { viewModel.irA(PantallaAcceso.INICIAR_SESION) },
+                onSettings = { configuracionAbierta = true },
+                onSubmit = viewModel::solicitarRecuperacion,
+            )
+            PantallaAcceso.RECUPERAR_RESTABLECER -> FormularioRestablecerContrasena(
+                correo = estado.correoRecuperacion,
+                codigoDemo = estado.codigoRecuperacionDemo,
+                mensaje = estado.mensaje,
+                cargando = estado.cargando,
+                onBack = { viewModel.irA(PantallaAcceso.RECUPERAR_SOLICITUD) },
+                onRequestAgain = { viewModel.solicitarRecuperacion(estado.correoRecuperacion) },
+                onSettings = { configuracionAbierta = true },
+                onSubmit = viewModel::restablecerContrasena,
             )
             PantallaAcceso.REGISTRO -> FormularioRegistro(
                 mensaje = estado.mensaje,
@@ -199,13 +258,24 @@ fun AccesoApp(
                         aulaViewModel.agregarAlumno(it, codigo, estadoSesionRemota.token)
                     }
                 },
-                onSendMessage = { codigo, texto -> estado.usuarioId?.let { aulaViewModel.enviarMensaje(it, codigo, texto) } },
+                onSendMessage = { codigo, texto ->
+                    estado.usuarioId?.let { aulaViewModel.enviarMensaje(it, codigo, texto, estadoSesionRemota.token) }
+                },
                 onShareMaterial = { codigo, documentoId ->
                     estado.usuarioId?.let {
                         aulaViewModel.compartirMaterial(it, codigo, documentoId, estadoSesionRemota.token)
                     }
                 },
-                onAssignTask = { codigo, titulo, descripcion -> estado.usuarioId?.let { aulaViewModel.asignarTarea(it, codigo, titulo, descripcion) } },
+                onAssignTask = { codigo, titulo, descripcion ->
+                    estado.usuarioId?.let {
+                        aulaViewModel.asignarTarea(it, codigo, titulo, descripcion, estadoSesionRemota.token)
+                    }
+                },
+                onEnterAula = {
+                    estado.usuarioId?.let {
+                        aulaViewModel.sincronizarRemoto(it, estado.rolUsuario, estadoSesionRemota.token)
+                    }
+                },
                 onEditProfile = { viewModel.irA(PantallaAcceso.EDITAR_PERFIL) },
                 onSettings = { configuracionAbierta = true },
                 onLogout = {
@@ -227,6 +297,7 @@ fun AccesoApp(
                     }
                 },
             )
+            }
         }
     }
 }

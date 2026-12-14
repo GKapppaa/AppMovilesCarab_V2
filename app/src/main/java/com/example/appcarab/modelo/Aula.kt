@@ -1,6 +1,7 @@
 package com.example.appcarab.modelo
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -25,7 +26,7 @@ data class AlumnoProfesor(val profesorId: Int, val alumnoId: Int, val asignadoEn
 @Entity(
     tableName = "mensaje_docente",
     foreignKeys = [ForeignKey(entity = Usuario::class, parentColumns = ["id"], childColumns = ["alumnoId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("alumnoId")],
+    indices = [Index("alumnoId"), Index(value = ["idRemoto"], unique = true)],
 )
 data class MensajeDocente(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
@@ -33,6 +34,8 @@ data class MensajeDocente(
     val alumnoId: Int,
     val texto: String,
     val enviadoEn: Long = System.currentTimeMillis(),
+    val idRemoto: String? = null,
+    @ColumnInfo(defaultValue = "0") val sincronizadoRemoto: Boolean = false,
 )
 
 @Entity(
@@ -54,7 +57,7 @@ data class MaterialCompartido(
 @Entity(
     tableName = "tarea_docente",
     foreignKeys = [ForeignKey(entity = Usuario::class, parentColumns = ["id"], childColumns = ["alumnoId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("alumnoId")],
+    indices = [Index("alumnoId"), Index(value = ["idRemoto"], unique = true)],
 )
 data class TareaDocente(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
@@ -63,4 +66,6 @@ data class TareaDocente(
     val titulo: String,
     val descripcion: String,
     val creadaEn: Long = System.currentTimeMillis(),
+    val idRemoto: String? = null,
+    @ColumnInfo(defaultValue = "0") val sincronizadoRemoto: Boolean = false,
 )

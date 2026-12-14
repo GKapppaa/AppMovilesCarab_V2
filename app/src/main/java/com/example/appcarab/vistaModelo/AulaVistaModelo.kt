@@ -60,11 +60,19 @@ class AulaVistaModelo(
                         publicarAlumnos()
                     }
             }
+            jobs += viewModelScope.launch {
+                runCatching { repo.sincronizarPendientesAula(usuarioId, tokenRemoto) }
+            }
         }
         if (rol == "ESTUDIANTE") {
             jobs += viewModelScope.launch { dao.observarMensajes(usuarioId).collectLatest { _estado.value = _estado.value.copy(mensajes = it) } }
             jobs += viewModelScope.launch { dao.observarTareas(usuarioId).collectLatest { _estado.value = _estado.value.copy(tareas = it) } }
             jobs += viewModelScope.launch { dao.observarMaterialCompartido(usuarioId).collectLatest { _estado.value = _estado.value.copy(materiales = it) } }
+            if (tokenRemoto != null) {
+                jobs += viewModelScope.launch {
+                    runCatching { repo.importarMensajesYTareasRemotas(usuarioId, tokenRemoto) }
+                }
+            }
         }
     }
 
@@ -81,10 +89,29 @@ class AulaVistaModelo(
             mensaje
         }
     }
-    fun enviarMensaje(profesorId: Int, codigo: String, texto: String) = ejecutar { repo.enviarMensaje(profesorId, codigo, texto) }
+
+    fun sincronizarRemoto(usuarioId: Int, rol: String, tokenRemoto: String?) {
+        if (tokenRemoto.isNullOrBlank()) return
+        viewModelScope.launch {
+            if (rol == "PROFESOR") {
+                runCatching { repo.listarAlumnosRemotos(tokenRemoto) }
+                    .onSuccess {
+                        alumnosRemotos = it
+                        publicarAlumnos()
+                    }
+                runCatching { repo.sincronizarPendientesAula(usuarioId, tokenRemoto) }
+            } else if (rol == "ESTUDIANTE") {
+                runCatching { repo.importarMensajesYTareasRemotas(usuarioId, tokenRemoto) }
+            }
+        }
+    }
+
+    fun enviarMensaje(profesorId: Int, codigo: String, texto: String, tokenRemoto: String?) =
+        ejecutar { repo.enviarMensaje(profesorId, codigo, texto, tokenRemoto) }
     fun compartirMaterial(profesorId: Int, codigo: String, documentoId: Int, tokenRemoto: String?) =
         ejecutar { repo.compartirMaterial(profesorId, codigo, documentoId, tokenRemoto) }
-    fun asignarTarea(profesorId: Int, codigo: String, titulo: String, descripcion: String) = ejecutar { repo.asignarTarea(profesorId, codigo, titulo, descripcion) }
+    fun asignarTarea(profesorId: Int, codigo: String, titulo: String, descripcion: String, tokenRemoto: String?) =
+        ejecutar { repo.asignarTarea(profesorId, codigo, titulo, descripcion, tokenRemoto) }
 
     private fun publicarAlumnos() {
         _estado.value = _estado.value.copy(

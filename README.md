@@ -15,11 +15,12 @@ La app permite guardar material de estudio en el dispositivo, practicar con preg
 - El idioma predeterminado de la app es español, aunque el sistema Android esté en otro idioma; inglés queda disponible como selección manual en Ajustes.
 - Navegación inferior: **Inicio**, **Aula**, **Material** y **Repaso**; el perfil se abre desde el icono superior.
 - La vista docente permite vincular estudiantes una vez y luego seleccionar al destinatario para compartir un PDF, enviar mensajes o asignar tareas.
+- El acceso incluye recuperación local de contraseña para la demostración: genera un código temporal visible en la app y actualiza la clave guardada en Room.
 - Las preguntas de trivia se generan localmente desde texto extraído de los PDF del usuario; ese contenido nunca se envía a servicios externos.
 - En Repaso se añade un buscador complementario de libros desde Open Library; no sustituye la trivia privada basada en PDF.
-- Los registros de aula existentes siguen sincronizándose best-effort con una bandeja Room y WorkManager.
+- Los perfiles y secciones mantienen sincronización best-effort con una bandeja Room y WorkManager.
 - Los PDF se almacenan localmente y en el backend cuando hay sesión/conectividad; el profesor puede compartirlos entre instalaciones y el estudiante los descarga para uso offline.
-- Mensajes y tareas todavía se mantienen locales; el intercambio remoto implementado en esta entrega es la vinculación de perfiles y la compartición de PDF.
+- Mensajes y tareas se envían a rutas de aula protegidas por sesión y se descargan al abrir Aula; Room conserva la copia local para continuar sin conexión.
 - Los bearer tokens limitan las rutas de recursos al perfil/rol de una sesión de demo, pero no sustituyen autenticación de producción: el login/contraseña se valida localmente y el endpoint que emite sesión solo comprueba perfil/rol sincronizados.
 
 ## Funcionalidades por rol
@@ -109,9 +110,9 @@ Tipos permitidos:
 
 - `perfiles`
 - `secciones`
-- `mensajes`
 - `materiales`
-- `tareas`
+
+Mensajes y tareas no usan el CRUD genérico: requieren `Authorization: Bearer <token>` y se limitan al profesor/alumno y relación de aula de la sesión.
 
 Endpoints:
 
@@ -128,6 +129,10 @@ Endpoints:
 | `DELETE` | `/api/v1/{tipo}/{clave}` | Eliminar |
 | `POST` | `/api/v1/aula/alumnos` | Vincular alumno al profesor de la sesión |
 | `GET` | `/api/v1/aula/alumnos` | Consultar alumnos vinculados |
+| `POST` | `/api/v1/aula/mensajes` | Enviar mensaje a un alumno vinculado |
+| `GET` | `/api/v1/aula/mensajes` | Profesor consulta un alumno vinculado; estudiante consulta sus mensajes |
+| `POST` | `/api/v1/aula/tareas` | Asignar tarea a un alumno vinculado |
+| `GET` | `/api/v1/aula/tareas` | Profesor consulta un alumno vinculado; estudiante consulta sus tareas |
 | `POST` | `/api/v1/documentos` | Subir un PDF con multipart/form-data |
 | `GET` | `/api/v1/documentos/mios` | Listar los PDF del perfil autenticado |
 | `GET` | `/api/v1/documentos/compartidos` | Listar PDF recibidos por el estudiante |
@@ -160,11 +165,21 @@ El perfil `railway` guarda H2 en `/data/esfocar`, los PDF en `/data/documentos` 
 ./gradlew assembleDebug -PapiBaseUrl=https://<dominio-railway>/api/v1/
 ```
 
+En Windows:
+
+```powershell
+.\gradlew.bat assembleDebug "-PapiBaseUrl=https://<dominio-railway>/api/v1/"
+```
+
+La URL por defecto de `API_BASE_URL` es `http://127.0.0.1:8081/api/v1/`, destinada al desarrollo local. Compilar con Railway no despliega el backend y desplegar el backend no actualiza un APK ya generado.
+
 Este proyecto es un MVP académico: usa sesiones de demo, no autenticación de producción. No publiques datos reales ni documentos confidenciales.
 
 ### Sesión de demo y PDF del usuario
 
 Tras login local, la app abre `POST /api/v1/sesiones` con el código/rol del perfil que ya se sincronizó. El backend devuelve un bearer opaco con caducidad de 12 horas; se envía en `Authorization: Bearer <token>`. Los tokens viven en memoria: reiniciar Spring Boot los invalida y el usuario debe iniciar sesión de nuevo. Si el perfil estaba pendiente de sincronización porque el backend no estaba disponible, se puede reintentar la conexión desde la app.
+
+El registro e inicio de sesión locales siguen disponibles si Railway falla. El aviso de sesión distingue falta de conexión, perfil no sincronizado (`401`), rol incorrecto (`403`) y error del servidor; los documentos y demás datos locales permanecen en Room. Al volver a tener sesión, abrir Aula vuelve a descargar mensajes/tareas y el profesor reintenta los mensajes/tareas locales pendientes.
 
 Ejemplo de sesión y carga de un PDF:
 
@@ -219,9 +234,9 @@ Room conserva localmente:
 - mensajes, tareas y materiales compartidos;
 - registros pendientes de enviar al backend.
 
-La sincronización remota de registros de aula se intenta después de guardar localmente. Si falla, el registro queda en una bandeja Room. WorkManager reintenta con requisito de conectividad, backoff exponencial desde 15 segundos y vuelve a programar pendientes al abrir la app. Los PDF que sí se suben se asocian al perfil remoto y cada descarga compartida se importa a la biblioteca local del estudiante.
+La sincronización remota de perfiles/secciones se intenta después de guardar localmente. Si falla, el registro queda en una bandeja Room. WorkManager reintenta con requisito de conectividad, backoff exponencial desde 15 segundos y vuelve a programar pendientes al abrir la app. Los PDF que sí se suben se asocian al perfil remoto y cada descarga compartida se importa a la biblioteca local del estudiante.
 
-La sincronización multi-dispositivo está implementada para perfiles vinculados y PDF compartidos. **Mensajes y tareas todavía no se descargan como bandeja remota**; quedan locales y su reflejo en el backend no constituye una sincronización completa.
+La sincronización multi-dispositivo está implementada para perfiles vinculados, PDF compartidos, mensajes y tareas. El backend protege estas dos últimas colecciones por bearer y solo devuelve el contenido de un alumno vinculado al profesor o del propio perfil estudiante. En modo offline, mensajes y tareas siguen guardándose localmente; se reintentan cuando el profesor vuelve a abrir Aula con sesión remota.
 
 ### PDF y trivia
 
@@ -239,9 +254,11 @@ La sincronización multi-dispositivo está implementada para perfiles vinculados
 - Nombre: 2–5 palabras válidas.
 - Correo con formato válido; la cuenta se crea localmente.
 - Contraseña: 8–64 caracteres, con mayúscula, minúscula, número y símbolo, sin espacios. La contraseña local se deriva con PBKDF2 y salt; no forma parte del JSON enviado para sincronizar el perfil.
+- Recuperación de demostración: el código de seis dígitos vence en 10 minutos, permite hasta cinco intentos y se conserva solo en memoria. No se envía correo; la pantalla muestra el código para probar el flujo con cuentas ficticias.
 - ID de perfil: `EST-<UUID>` o `PROF-<UUID>` para cuentas nuevas. Para compatibilidad, el validador acepta también IDs antiguos `EST-######`.
 - Código docente de demo: `DOCENTE-DEMO-2026`.
 - El bearer de demo limita operaciones por perfil/rol, pero el backend no autentica credenciales locales ni cifra su token en el almacenamiento de app. H2 y su consola son de desarrollo. No exponer este servicio a Internet ni usar datos reales.
+- La recuperación de contraseña también es exclusivamente local y de demostración. Al mostrar el código dentro de la app, no verifica la titularidad de una dirección de correo y no debe usarse con cuentas ni contraseñas reales.
 - El manifiesto habilita HTTP claro **solo en Debug**; una distribución Release requiere endpoint HTTPS y configuración de seguridad apropiada.
 
 ## Arquitectura y directorios
@@ -285,16 +302,17 @@ Tecnologías:
 
 ### Cobertura de pruebas disponible
 
-Hay pruebas para validadores, resumen y trivia local, repositorios de usuario/API, DAO y bienvenida. La rama `hernan-desarrollo` añadió fakes y pruebas unitarias/instrumentadas para esos componentes.
+Hay 40 pruebas JVM para validadores, resumen/trivia local, repositorios de usuario/API/aula, sincronización y clasificación de errores de sesión. También hay 7 pruebas instrumentadas de Room/Compose y una integración que sincroniza un perfil ficticio, abre/cierra una sesión y comprueba el rechazo de un rol incorrecto en la API indicada por `API_BASE_URL`.
 
 - `testDebugUnitTest`: pruebas JVM de la app (incluye repositorios, validadores y Open Library).
 - `compileDebugAndroidTestKotlin`: comprueba que compilen las pruebas instrumentadas.
-- `connectedDebugAndroidTest`: se ejecutó en el emulador; 6 pruebas instrumentadas pasaron después de actualizar AndroidX Test/Espresso.
-- `./gradlew -p backend test`: 9 pruebas MockMvc de salud, CRUD, sesiones y ciclo de vida/aislamiento de PDF pasan con H2 en memoria.
+- `connectedDebugAndroidTest`: pruebas de Room/Compose y la integración HTTP de perfil/sesión; usar un APK compilado con la URL correcta de Railway.
+- `./gradlew -p backend test`: 13 pruebas MockMvc de salud, CRUD, sesiones, mensajes/tareas protegidos y ciclo de vida/aislamiento de PDF con H2 en memoria.
+- Integración Android contra Railway: `.\gradlew.bat connectedDebugAndroidTest "-PapiBaseUrl=https://<dominio-railway>/api/v1/"` en Windows; usa un perfil ficticio, comprueba el rol y elimina ese perfil al terminar.
 
-Última verificación local: `testDebugUnitTest`, `connectedDebugAndroidTest` (emulador) y `lintDebug` pasaron; también `./gradlew -p backend test`. La rama de Gustavo aportó cuatro pruebas unitarias para el flujo Open Library.
+JaCoCo genera dos métricas Android para no confundir cobertura de lógica con Compose/Room generado: `jacocoDebugUnitTestReport` informa el proyecto completo y `jacocoCoreLogicReport` mide clases de lógica de usuario, aula, sincronización, validadores, trivia y Open Library. `jacocoCoreLogicCoverageVerification` exige ≥80% de líneas en ese alcance. La última medición fue 87,1% de líneas en lógica core y 84,5% en el backend; el reporte completo Android, que incluye pantallas/UI y código generado no cubierto por JVM, fue 11,5%. Reportes HTML: `app/build/reports/jacoco/jacocoCoreLogicReport/html/index.html` y `backend/build/reports/jacoco/test/html/index.html`. El reporte completo se conserva como contexto, no se presenta como 80% global.
 
-**Importante:** hay pruebas implementadas, pero el proyecto todavía no configura JaCoCo ni tiene un reporte que demuestre el 80% de cobertura lógica exigido por la pauta.
+El APK release se firma solo si `APP_RELEASE_SIGNING_PROPERTIES_FILE` apunta a un archivo externo con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`. No guardes ese archivo ni el `.jks` en este repositorio; el `.gitignore` también excluye keystores. Una clave local de demostración no es una clave institucional ni debe compartirse por chat.
 
 Para usar PostgreSQL hace falta configuración y credenciales propias. El PostgreSQL que pudiera estar instalado en el equipo no forma parte del proyecto y no se usa en estas pruebas; no se conecta ni modifica sin que se proporcione la configuración autorizada.
 
@@ -304,7 +322,20 @@ APK Debug:
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-La variante Release no tiene keystore/JKS productivo configurado. Antes de una entrega instalable fuera de desarrollo hay que definir firma, endpoint HTTPS, permisos y despliegue seguro del backend.
+### APK Release de demostración firmado
+
+Se puede generar un keystore de entrega fuera del repo y guardar sus cuatro propiedades en `$HOME/.android/appcarab-release.properties`. El archivo de propiedades debe apuntar al `.jks` mediante una ruta absoluta. No compartas ni subas ninguno de los dos archivos; conserva una copia segura, porque perder la clave impediría actualizar la misma instalación.
+
+En Windows, con el archivo externo ya preparado:
+
+```powershell
+$env:APP_RELEASE_SIGNING_PROPERTIES_FILE="$HOME\.android\appcarab-release.properties"
+.\gradlew.bat assembleRelease "-PapiBaseUrl=https://<dominio-railway>/api/v1/"
+```
+
+El archivo de propiedades externo contiene `storeFile`, `storePassword`, `keyAlias` y `keyPassword`; no lo copies al árbol del repo. Define `APP_RELEASE_SIGNING_PROPERTIES_FILE` en la terminal antes de compilar. El keystore de esta estación se guarda en el directorio privado `.android` del usuario.
+
+El APK queda en `app/build/outputs/apk/release/app-release.apk`. Esta firma local sirve para la defensa académica y no equivale a una clave institucional o de distribución pública.
 
 ## Diagnóstico frente a la rúbrica de Evaluación Parcial 4
 
@@ -314,19 +345,19 @@ Revisión basada en la pauta adjunta de DSY1105. Es un diagnóstico del estado d
 |---|---|---|
 | **IE 3.1.1 — Pantallas, formularios y flujos (15%)** | Implementación sustancial: acceso, Inicio, Aula, Material, Repaso y perfil. La bienvenida tiene pruebas instrumentadas; el flujo docente se probó en emulador. | Hacer regresión completa de navegación, validación, edición, PDFs, tareas, mensajes y trivia en un dispositivo de defensa. Las pruebas actuales no cubren todos los flujos de UI. |
 | **IE 3.1.2 — Microservicio y base de datos (15%)** | Spring Boot/Java, H2 persistente, CRUD genérico y API de archivos; pruebas del backend pasan. | El repositorio usa H2, no PostgreSQL. Si la pauta/defensa exige PostgreSQL, falta acordar y configurar esa base y probar contra ella. |
-| **IE 3.1.3 — Integración y CRUD desde la app (15%)** | Sesiones bearer de demo; profesor/alumno se vinculan en Spring Boot; PDF se sube, lista, comparte, descarga y elimina con alcance por perfil. | Los mensajes y tareas siguen sin flujos de lectura/escritura remotos completos; su sincronización genérica no llena Room en otro dispositivo. Probar PDF compartidos en dos instalaciones. |
+| **IE 3.1.3 — Integración y CRUD desde la app (15%)** | Sesiones bearer de demo; vinculación, PDF y mensajes/tareas remotos protegidos por perfil/rol. Hay pruebas MockMvc de los ciclos remotos. | Completar la demostración manual desde dos instalaciones: vincular, subir, compartir, descargar y eliminar un PDF; demostrar mensajes y tareas entre perfiles. |
 | **IE 3.1.4 — API externa visible (15%)** | Open Library se consume con Retrofit y se muestra en Repaso como fuente complementaria; los PDF permanecen locales. | Demostrarla durante la defensa con Internet y explicar que su catálogo no es material oficial institucional. |
-| **IE 3.2.1 — Cobertura lógica ≥80% (15%)** | Hay 24 pruebas JVM, 6 instrumentadas y 9 de backend, incluyendo Open Library y acceso/compartición de PDF. Las suites configuradas pasan. | No hay reporte JaCoCo ni evidencia cuantitativa de 80%. Medir cobertura lógica y ampliar pruebas de ViewModel/Repository/aula. |
-| **IE 3.3.1 — APK Release firmado (10%)** | Se genera APK Debug, firmado con la clave de depuración. | **Falta** configurar firma Release, generar/probar el APK firmado y documentar el proceso. No hay `.jks` de entrega. Proteger la clave y contraseñas; no subir secretos a un repo público sin acordar una entrega segura. |
+| **IE 3.2.1 — Cobertura lógica ≥80% (15%)** | JaCoCo mide 87,1% de líneas en el alcance `jacocoCoreLogicReport`; backend 84,5% de líneas. Ambos tienen verificación con mínimo 80%. | El reporte completo de Android, que incluye UI y código generado de Android/Room, es más bajo; la pauta debe aclarar el alcance de “lógica”. Ampliar pruebas de ViewModel/Room si exige cobertura global. |
+| **IE 3.3.1 — APK Release firmado (10%)** | Se generó `app-release.apk` firmado con clave RSA local externa; `apksigner verify` confirmó firma v2. | Instalar/probar el APK firmado en el dispositivo de defensa y conservar respaldos seguros del `.jks` y sus credenciales. No subirlos al repo público. |
 | **IE 3.3.2 — GitHub y Trello (15%)** | Hay historial de commits de Daniel y Hernán; existe la rama `hernan-desarrollo`. | Falta evidencia de tablero/Trello, tareas distribuidas y capturas/enlace para AVA. La integración local de `hernan-desarrollo` debe subirse a `Daniel-Branch` para que esté consolidada en la rama a entregar. |
 
 ### Prioridad recomendada
 
-1. Probar subida y compartición de PDF profesor→estudiante con dos instalaciones/sesiones.
-2. Completar mensajes/tareas bidireccionales si forman parte de la demostración.
-3. Configurar firma Release y validar instalación del APK firmado.
-4. Configurar cobertura y llegar a ≥80%; ejecutar también las pruebas instrumentadas.
-5. Completar regresión manual de todos los recorridos y guardar evidencia.
+1. Probar desde dos instalaciones la vinculación profesor→estudiante y el ciclo PDF completo.
+2. Demostrar mensajes y tareas remotos y revisar la conservación local/offline.
+3. Instalar el APK Release firmado y guardar evidencia de la defensa.
+4. Conservar los reportes JaCoCo y ejecutar las suites instrumentadas en el emulador.
+5. Completar regresión manual de pantallas y guardar evidencia.
 6. Añadir enlace/capturas de Trello y GitHub al README y revisar requisitos AVA.
 
 La pauta advierte que cambios al repositorio después de la fecha límite pueden implicar nota 1.0; confirmar el plazo antes de publicar la entrega.

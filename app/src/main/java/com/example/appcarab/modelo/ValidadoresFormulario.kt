@@ -23,6 +23,8 @@ object ValidadoresFormulario {
     fun contrasenasCoinciden(contrasena: String, confirmacion: String): Boolean =
         contrasena == confirmacion
 
+    fun codigoRecuperacionValido(codigo: String): Boolean = Regex("^\\d{6}$").matches(codigo.trim())
+
     fun codigoProfesorValido(codigo: String): Boolean = codigo.trim() == CODIGO_PROFESOR_DEMO
     fun codigoAlumnoValido(codigo: String): Boolean =
         Regex("^EST-(?:\\d{6}|[A-F0-9]{8}(?:-[A-F0-9]{4}){3}-[A-F0-9]{12})$")

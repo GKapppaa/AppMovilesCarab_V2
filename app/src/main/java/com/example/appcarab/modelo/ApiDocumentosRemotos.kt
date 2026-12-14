@@ -36,6 +36,28 @@ data class DocumentoRemoto(
 data class CompartirDocumentoRequest(val codigoAlumno: String)
 data class VincularAlumnoRequest(val codigoAlumno: String)
 data class AlumnoVinculadoRemoto(val codigoPerfil: String, val nombre: String)
+data class CrearMensajeAulaRequest(val id: String, val codigoAlumno: String, val texto: String)
+data class MensajeAulaRemoto(
+    val id: String,
+    val codigoProfesor: String,
+    val codigoAlumno: String,
+    val texto: String,
+    val enviadoEn: String,
+)
+data class CrearTareaAulaRequest(
+    val id: String,
+    val codigoAlumno: String,
+    val titulo: String,
+    val descripcion: String,
+)
+data class TareaAulaRemota(
+    val id: String,
+    val codigoProfesor: String,
+    val codigoAlumno: String,
+    val titulo: String,
+    val descripcion: String,
+    val creadaEn: String,
+)
 data class ComparticionRemota(
     val id: String,
     val documentoId: String,
@@ -59,6 +81,30 @@ interface ApiDocumentosRemotos {
 
     @GET("aula/alumnos")
     suspend fun listarAlumnos(@Header("Authorization") authorization: String): List<AlumnoVinculadoRemoto>
+
+    @POST("aula/mensajes")
+    suspend fun enviarMensaje(
+        @Header("Authorization") authorization: String,
+        @Body body: CrearMensajeAulaRequest,
+    ): MensajeAulaRemoto
+
+    @GET("aula/mensajes")
+    suspend fun listarMensajes(
+        @Header("Authorization") authorization: String,
+        @Query("codigoAlumno") codigoAlumno: String? = null,
+    ): List<MensajeAulaRemoto>
+
+    @POST("aula/tareas")
+    suspend fun asignarTarea(
+        @Header("Authorization") authorization: String,
+        @Body body: CrearTareaAulaRequest,
+    ): TareaAulaRemota
+
+    @GET("aula/tareas")
+    suspend fun listarTareas(
+        @Header("Authorization") authorization: String,
+        @Query("codigoAlumno") codigoAlumno: String? = null,
+    ): List<TareaAulaRemota>
 
     @Multipart
     @POST("documentos")
@@ -121,6 +167,18 @@ class ApiDocumentosRepository(
         api.vincularAlumno(bearer(token), VincularAlumnoRequest(codigoAlumno))
 
     suspend fun listarAlumnos(token: String) = api.listarAlumnos(bearer(token))
+
+    suspend fun enviarMensaje(token: String, id: String, codigoAlumno: String, texto: String) =
+        api.enviarMensaje(bearer(token), CrearMensajeAulaRequest(id, codigoAlumno, texto))
+
+    suspend fun listarMensajes(token: String, codigoAlumno: String? = null) =
+        api.listarMensajes(bearer(token), codigoAlumno)
+
+    suspend fun asignarTarea(token: String, id: String, codigoAlumno: String, titulo: String, descripcion: String) =
+        api.asignarTarea(bearer(token), CrearTareaAulaRequest(id, codigoAlumno, titulo, descripcion))
+
+    suspend fun listarTareas(token: String, codigoAlumno: String? = null) =
+        api.listarTareas(bearer(token), codigoAlumno)
 
     suspend fun subirPdf(token: String, archivo: File, resumen: String, categoria: String): DocumentoRemoto {
         val parte = MultipartBody.Part.createFormData(

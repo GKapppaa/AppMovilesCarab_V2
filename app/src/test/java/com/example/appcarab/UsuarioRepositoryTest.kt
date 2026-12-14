@@ -1,6 +1,7 @@
 package com.example.appcarab
 
 import com.example.appcarab.modelo.UsuarioRepository
+import com.example.appcarab.modelo.ResultadoRestablecimiento
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -156,5 +157,74 @@ class UsuarioRepositoryTest {
         assertTrue(resultado == null)
         assertEquals("ana@correo.com", dao.usuarios[0].email) // sigue con su correo
         assertFalse(dao.usuarios[1].email == "ana@correo.com")
+    }
+
+    @Test
+    fun recuperaConCodigoDeUnSoloUsoYActualizaElHashLocal() = runBlocking {
+        val dao = FakeUsuarioDao()
+        val repositorio = UsuarioRepository(dao, FakeSincronizador())
+        repositorio.registrarUsuario("Ana Pérez", "ana@correo.com", "ClaveSegura1!", "ESTUDIANTE")
+        val hashAnterior = dao.usuarios.single().passwordHash
+
+        val desafio = repositorio.solicitarRecuperacion(" ANA@CORREO.COM ")
+        assertTrue(desafio != null)
+        assertEquals(6, desafio!!.codigo.length)
+
+        val resultado = repositorio.restablecerContrasena(
+            "ana@correo.com",
+            desafio.codigo,
+            "NuevaClave2!",
+        )
+
+        assertEquals(ResultadoRestablecimiento.EXITO, resultado)
+        assertFalse(hashAnterior == dao.usuarios.single().passwordHash)
+        assertTrue(repositorio.validarSesion("ana@correo.com", "ClaveSegura1!") == null)
+        assertTrue(repositorio.validarSesion("ana@correo.com", "NuevaClave2!") != null)
+        assertEquals(
+            ResultadoRestablecimiento.CODIGO_NO_SOLICITADO,
+            repositorio.restablecerContrasena("ana@correo.com", desafio.codigo, "OtraClave3!"),
+        )
+    }
+
+    @Test
+    fun rechazaCodigoIncorrectoYAgotaElDesafioDespuesDeCincoIntentos() = runBlocking {
+        val repositorio = UsuarioRepository(FakeUsuarioDao(), FakeSincronizador())
+        repositorio.registrarUsuario("Ana Pérez", "ana@correo.com", "ClaveSegura1!", "ESTUDIANTE")
+        val desafio = repositorio.solicitarRecuperacion("ana@correo.com")!!
+        val codigoIncorrecto = if (desafio.codigo == "000000") "000001" else "000000"
+
+        repeat(4) {
+            assertEquals(
+                ResultadoRestablecimiento.CODIGO_INVALIDO,
+                repositorio.restablecerContrasena("ana@correo.com", codigoIncorrecto, "NuevaClave2!"),
+            )
+        }
+        assertEquals(
+            ResultadoRestablecimiento.INTENTOS_AGOTADOS,
+            repositorio.restablecerContrasena("ana@correo.com", codigoIncorrecto, "NuevaClave2!"),
+        )
+        assertEquals(
+            ResultadoRestablecimiento.CODIGO_NO_SOLICITADO,
+            repositorio.restablecerContrasena("ana@correo.com", codigoIncorrecto, "NuevaClave2!"),
+        )
+    }
+
+    @Test
+    fun rechazaCodigoExpiradoYCorreoSinCuentaLocal() = runBlocking {
+        var ahora = 1_000L
+        val repositorio = UsuarioRepository(
+            FakeUsuarioDao(),
+            FakeSincronizador(),
+            relojMillis = { ahora },
+        )
+        repositorio.registrarUsuario("Ana Pérez", "ana@correo.com", "ClaveSegura1!", "ESTUDIANTE")
+        val desafio = repositorio.solicitarRecuperacion("ana@correo.com")!!
+        ahora += 10 * 60 * 1000L
+
+        assertEquals(
+            ResultadoRestablecimiento.CODIGO_EXPIRADO,
+            repositorio.restablecerContrasena("ana@correo.com", desafio.codigo, "NuevaClave2!"),
+        )
+        assertTrue(repositorio.solicitarRecuperacion("inexistente@correo.com") == null)
     }
 }

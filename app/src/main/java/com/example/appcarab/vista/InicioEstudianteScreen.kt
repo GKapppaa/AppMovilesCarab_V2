@@ -124,6 +124,7 @@ internal fun InicioEstudiante(
     onSendMessage: (String, String) -> Unit,
     onShareMaterial: (String, Int) -> Unit,
     onAssignTask: (String, String, String) -> Unit,
+    onEnterAula: () -> Unit = {},
     onEditProfile: () -> Unit,
     onSettings: () -> Unit,
     onLogout: () -> Unit,
@@ -163,6 +164,7 @@ internal fun InicioEstudiante(
                         selected = seccion == destino,
                         onClick = {
                             if (destino == SeccionMovil.REPASO) onEnterRepaso()
+                            if (destino == SeccionMovil.AULA) onEnterAula()
                             seccionGuardada = destino.name
                         },
                         icon = { Icon(destino.icono, contentDescription = null) },

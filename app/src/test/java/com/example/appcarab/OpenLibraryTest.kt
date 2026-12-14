@@ -69,6 +69,44 @@ class OpenLibraryTest {
     }
 
     @Test
+    fun configuracionPredeterminadaPuedeConstruirseSinConsultarLaRed() = runBlocking {
+        val repository = OpenLibraryRepository()
+        assertTrue(repository.buscarLibros("   ").isEmpty())
+    }
+
+    @Test
+    fun repository_omiteDocumentosIncompletosYAplicaValoresAlternativos() = runBlocking {
+        val service = FakeOpenLibraryService().apply {
+            docsADevolver = listOf(
+                OpenLibraryDoc(title = "Sin clave"),
+                OpenLibraryDoc(key = "/works/OL1W"),
+                OpenLibraryDoc(
+                    key = "/works/OL2W",
+                    title = "Libro completo",
+                    authorName = emptyList(),
+                    subject = listOf("Uno", "Dos", "Tres", "Cuatro"),
+                ),
+            )
+        }
+
+        val resultado = OpenLibraryRepository(service).buscarLibros("  libro  ")
+
+        assertEquals(1, resultado.size)
+        assertEquals("Autor no especificado", resultado.single().autores)
+        assertEquals(listOf("Uno", "Dos", "Tres"), resultado.single().temas)
+        assertNull(resultado.single().urlPortada)
+    }
+
+    @Test
+    fun repository_propagaErrorDelServicioParaQueLaVistaLoMuestre() = runBlocking {
+        val service = FakeOpenLibraryService().apply { lanzarError = true }
+        val resultado = runCatching { OpenLibraryRepository(service).buscarLibros("Derecho") }
+
+        assertTrue(resultado.isFailure)
+        assertEquals("Error de red simulado", resultado.exceptionOrNull()?.message)
+    }
+
+    @Test
     fun viewModel_buscarExitoso_actualizaEstadoCorrectamente() = runBlocking {
         val service = FakeOpenLibraryService()
         val repository = OpenLibraryRepository(service)

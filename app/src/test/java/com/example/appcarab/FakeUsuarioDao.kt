@@ -31,6 +31,9 @@ class FakeUsuarioDao : UsuarioDao {
         return usuarios.firstOrNull { it.id == usuarioId }
     }
 
+    override suspend fun buscarPorCodigoPerfil(codigoPerfil: String): Usuario? =
+        usuarios.firstOrNull { it.codigoPerfil == codigoPerfil }
+
     override suspend fun actualizarPerfil(usuarioId: Int, nombre: String, email: String): Int {
         val indice = usuarios.indexOfFirst { it.id == usuarioId }
         if (indice < 0) return 0

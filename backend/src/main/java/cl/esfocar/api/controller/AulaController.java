@@ -1,6 +1,10 @@
 package cl.esfocar.api.controller;
 
 import cl.esfocar.api.dto.AlumnoVinculadoResponse;
+import cl.esfocar.api.dto.CrearMensajeAulaRequest;
+import cl.esfocar.api.dto.CrearTareaAulaRequest;
+import cl.esfocar.api.dto.MensajeAulaResponse;
+import cl.esfocar.api.dto.TareaAulaResponse;
 import cl.esfocar.api.dto.VincularAlumnoRequest;
 import cl.esfocar.api.service.AulaService;
 import cl.esfocar.api.service.SesionService;
@@ -35,5 +39,39 @@ public class AulaController {
         @RequestHeader(value = "Authorization", required = false) String authorization
     ) {
         return aula.listarAlumnos(sesiones.requerir(authorization));
+    }
+
+    @PostMapping("/mensajes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MensajeAulaResponse enviarMensaje(
+        @RequestHeader(value = "Authorization", required = false) String authorization,
+        @Valid @RequestBody CrearMensajeAulaRequest body
+    ) {
+        return aula.enviarMensaje(sesiones.requerir(authorization), body);
+    }
+
+    @GetMapping("/mensajes")
+    public List<MensajeAulaResponse> listarMensajes(
+        @RequestHeader(value = "Authorization", required = false) String authorization,
+        @RequestParam(required = false) String codigoAlumno
+    ) {
+        return aula.listarMensajes(sesiones.requerir(authorization), codigoAlumno);
+    }
+
+    @PostMapping("/tareas")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TareaAulaResponse asignarTarea(
+        @RequestHeader(value = "Authorization", required = false) String authorization,
+        @Valid @RequestBody CrearTareaAulaRequest body
+    ) {
+        return aula.asignarTarea(sesiones.requerir(authorization), body);
+    }
+
+    @GetMapping("/tareas")
+    public List<TareaAulaResponse> listarTareas(
+        @RequestHeader(value = "Authorization", required = false) String authorization,
+        @RequestParam(required = false) String codigoAlumno
+    ) {
+        return aula.listarTareas(sesiones.requerir(authorization), codigoAlumno);
     }
 }
