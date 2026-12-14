@@ -15,3 +15,6 @@
 .cxx
 local.properties
 backend/data/
+*.jks
+*.keystore
+/release-signing.properties
